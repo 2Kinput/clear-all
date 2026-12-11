@@ -15,6 +15,23 @@ contextBridge.exposeInMainWorld('api', {
   wuInstall: call('wu:install'),
   wuRestart: call('wu:restart'),
 
+  gameStart: call('game:start'),
+  gameStop: call('game:stop'),
+  onGameSample: (cb) => ipcRenderer.on('game:sample', (_e, d) => cb(d)),
+  gameTweaks: call('game:tweaks'),
+  gameTweak: call('game:tweak'),
+  gameGpuPref: call('game:gpuPref'),
+  gamePriority: call('game:priority'),
+  gameBgApps: call('game:bgApps'),
+  gameCloseApp: call('game:closeApp'),
+  nvInfo: call('nv:info'),
+  nvSet: call('nv:set'),
+
+  instCatalog: call('inst:catalog'),
+  instInstalled: call('inst:installed'),
+  instInstall: call('inst:install'),
+  instUpgradeAll: call('inst:upgradeAll'),
+
   avStatus: call('av:status'),
   avScan: call('av:scan'),
   avScanFolder: call('av:scanFolder'),

@@ -24,9 +24,11 @@
       <button data-view="drivers"><span class="ico">⚙</span>Drivers<span class="dot" id="dot-drivers"></span></button>
       <button data-view="suspicious"><span class="ico">⚠</span>Atividades suspeitas<span class="dot" id="dot-suspicious"></span></button>
       <button data-view="performance"><span class="ico">📈</span>Desempenho</button>
+      <button data-view="games"><span class="ico">🎮</span>Jogos &amp; Turbo</button>
       <button data-view="hardware"><span class="ico">🖥</span>Configurações do PC</button>
       <button data-view="windows"><span class="ico">⊞</span>Windows</button>
       <button data-view="optimize"><span class="ico">✦</span>Otimizar<span class="dot" id="dot-optimize"></span></button>
+      <button data-view="installers"><span class="ico">⬇</span>Instaladores</button>
     </nav>
 
     <div class="theme-box">
@@ -257,6 +259,72 @@
         </div>
       </div>
     </section>
+    <!-- Jogos & Turbo -->
+    <section id="view-games" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Jogos &amp; Turbo</h1>
+          <p class="muted">Descubra o que limita o FPS dos seus jogos e aplique os ajustes aqui mesmo.</p>
+        </div>
+      </header>
+      <div class="card" id="game-hw"><p class="muted">Identificando processador e placa de vídeo…</p></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 style="margin:0">Detector de gargalos</h3>
+            <p class="muted small">Clique em “Iniciar”, abra o jogo e jogue normalmente por 1 a 2 minutos. Depois clique em “Parar e analisar”.</p>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="btn-mon-start">Iniciar monitoramento</button>
+            <button class="btn hidden" id="btn-mon-stop">Parar e analisar</button>
+          </div>
+        </div>
+        <div class="grid-4 mon-tiles" id="mon-tiles"></div>
+        <canvas id="chart-game" height="110" class="hidden"></canvas>
+        <div class="legend hidden" id="mon-legend"><span class="lg cpu"></span>CPU (núcleo mais usado) <span class="lg gpu"></span>GPU</div>
+        <div id="mon-analysis"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Otimizações para jogos</h3><button class="btn small" id="btn-tweaks-refresh">Atualizar</button></div>
+          <div id="tweaks"><p class="muted">Carregando…</p></div>
+        </div>
+        <div class="card">
+          <h3>Overclock</h3>
+          <div id="oc"><p class="muted">Carregando…</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 style="margin:0">Programas em segundo plano</h3>
+            <p class="muted small">Fechar o que você não está usando libera CPU e memória para o jogo.</p>
+          </div>
+          <button class="btn small" id="btn-bg-refresh">Atualizar lista</button>
+        </div>
+        <div id="bg-apps"><p class="muted">—</p></div>
+      </div>
+    </section>
+
+    <!-- Instaladores -->
+    <section id="view-installers" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Instaladores</h1>
+          <p class="muted">Instale os programas essenciais com um clique, direto das fontes oficiais (winget / Microsoft Store).</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-inst-upgrade">Atualizar todos os apps</button>
+          <button class="btn primary" id="btn-inst-selected" disabled>Instalar selecionados</button>
+        </div>
+      </header>
+      <div class="card" id="inst-drivers"><p class="muted">Identificando sua placa de vídeo…</p></div>
+      <div id="inst-catalog"><p class="muted">Carregando catálogo…</p></div>
+    </section>
+
     <!-- Configurações do PC -->
     <section id="view-hardware" class="view">
       <header class="view-head">
@@ -301,5 +369,6 @@
 
   <div id="toasts"></div>
   <script src="app.js"></script>
+  <script src="games.js"></script>
 </body>
 </html>

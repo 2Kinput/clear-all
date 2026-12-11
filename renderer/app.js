@@ -68,7 +68,7 @@ const state = { wu2: null, hw: null, win: null, admin: false, av: null, drv: nul
 
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-goto]');
-  if (g) show(g.dataset.goto);
+  if (g) window.show(g.dataset.goto);
 });
 
 /* ================= navegação ================= */
@@ -84,7 +84,7 @@ function show(view) {
   if (view === 'hardware' && !state.hw) loadHardware();
   if (view === 'windows' && !state.win) loadWindows();
 }
-document.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => show(b.dataset.view)));
+document.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => window.show(b.dataset.view)));
 
 /* ================= administrador ================= */
 

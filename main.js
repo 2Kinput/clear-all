@@ -3,7 +3,9 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const { execFile } = require('child_process');
-const { runPS, psq } = require('./lib/ps');
+const { runPS, runPSStream, psq } = require('./lib/ps');
+const G = require('./lib/games');
+const INST = require('./lib/installers');
 const S = require('./lib/scripts');
 
 let win;
@@ -101,7 +103,7 @@ handle('sys:relaunchAdmin', async () => {
 });
 
 handle('sys:open', (uri) => {
-  if (!SETTINGS_URIS.has(uri)) throw new Error('Destino não permitido.');
+  if (!SETTINGS_URIS.has(uri) && !INST.DOWNLOAD_URLS.has(uri)) throw new Error('Destino não permitido.');
   return shell.openExternal(uri);
 });
 
@@ -141,6 +143,88 @@ handle('wu:restart', async () => {
   );
   if (!ok) return { canceled: true };
   return runPS(S.RESTART_PC, { timeout: 30000 });
+});
+
+/* ---------------- jogos e turbo ---------------- */
+
+let monitorProc = null;
+function stopMonitor() {
+  if (monitorProc) { monitorProc.stop(); monitorProc = null; }
+}
+app.on('before-quit', stopMonitor);
+
+handle('game:start', () => {
+  stopMonitor();
+  monitorProc = runPSStream(
+    G.monitor(process.pid),
+    (d) => { if (win && !win.isDestroyed()) win.webContents.send('game:sample', d); },
+    () => { monitorProc = null; }
+  );
+  return true;
+});
+handle('game:stop', () => { stopMonitor(); return true; });
+
+handle('game:tweaks', () => runPS(G.TWEAK_STATUS, { timeout: 60000 }));
+
+const TWEAK_LABELS = {
+  perfPlan: 'Plano de energia de desempenho máximo',
+  cpuTurbo: 'Turbo do processador (frequência máxima sempre, na tomada)',
+  gameMode: 'Modo de Jogo do Windows',
+  dvrOff: 'Desativar gravação em segundo plano (Xbox Game DVR)',
+  hags: 'Agendamento de GPU acelerado por hardware',
+};
+handle('game:tweak', async (id, on) => {
+  if (!G.TWEAKS[id]) throw new Error('Ajuste desconhecido.');
+  const ok = await confirm(
+    `${on ? 'Aplicar' : 'Desfazer'}: ${TWEAK_LABELS[id]}?`,
+    'É uma configuração do Windows e pode ser desfeita a qualquer momento por este mesmo botão.' +
+      (id === 'hags' ? ' Requer administrador e reinicialização do PC.' : '') +
+      (id === 'cpuTurbo' || id === 'perfPlan' ? ' Aumenta o consumo de energia e a temperatura.' : ''),
+    on ? 'Aplicar' : 'Desfazer'
+  );
+  if (!ok) return { canceled: true };
+  return runPS(G.applyTweak(id, !!on), { timeout: 60000 });
+});
+
+handle('game:gpuPref', async (exe) => {
+  if (!exe || !fs.existsSync(exe)) throw new Error('Executável do jogo não encontrado.');
+  const ok = await confirm(`Usar a placa de vídeo de alto desempenho para "${path.basename(exe)}"?`,
+    'O Windows vai preferir a placa dedicada (NVIDIA/AMD) para este jogo. Reinicie o jogo para aplicar.', 'Aplicar');
+  if (!ok) return { canceled: true };
+  return runPS(G.gpuPreference(exe), { timeout: 30000 });
+});
+
+handle('game:priority', (pid) => runPS(G.highPriority(Number(pid)), { timeout: 30000 }));
+
+handle('game:bgApps', (gamePid) => runPS(G.backgroundApps(process.pid, Number(gamePid) || 0), { timeout: 60000 }));
+
+handle('game:closeApp', async (name) => {
+  const ok = await confirm(`Fechar todas as janelas de "${name}"?`, 'Dados não salvos desse programa serão perdidos.', 'Fechar');
+  if (!ok) return { canceled: true };
+  return runPS(G.closeApp(String(name)), { timeout: 30000 });
+});
+
+handle('nv:info', () => runPS(G.NV_INFO, { timeout: 30000 }));
+handle('nv:set', async (action, a, b) => {
+  if (!(await isAdmin())) throw new Error('O overclock da placa exige administrador. Clique em “Reiniciar como administrador”.');
+  const msg = action === 'reset' ? 'Restaurar clocks e limite de energia padrão da placa NVIDIA?'
+    : action === 'power' ? `Definir o limite de energia da placa para ${a} W?`
+    : `Travar o clock da GPU entre ${a} e ${b} MHz?`;
+  const ok = await confirm(msg, 'Alterações de energia e clock aumentam temperatura e consumo. Os valores voltam ao padrão ao reiniciar o PC ou usando “Restaurar padrão”.', 'Aplicar');
+  if (!ok) return { canceled: true };
+  return runPS(G.nvSet(action, a, b), { timeout: 60000 });
+});
+
+/* ---------------- instaladores ---------------- */
+
+handle('inst:catalog', () => ({ catalog: INST.CATALOG, gpuDrivers: INST.GPU_DRIVERS, cpuTools: INST.CPU_TOOLS }));
+handle('inst:installed', () => INST.installed());
+handle('inst:install', (id) => INST.install(String(id)));
+handle('inst:upgradeAll', async () => {
+  const ok = await confirm('Atualizar todos os aplicativos instalados?',
+    'O winget vai baixar e instalar as versões mais recentes de todos os apps que ele reconhece. Pode levar vários minutos e alguns apps serão fechados durante a atualização.', 'Atualizar');
+  if (!ok) return { canceled: true };
+  return INST.upgradeAll();
 });
 
 /* ---------------- antivírus ---------------- */
