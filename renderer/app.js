@@ -486,6 +486,7 @@ function drawChart(canvas, data, color) {
 function levelClass(v, warn, bad) { return v >= bad ? 'bad' : v >= warn ? 'warn' : ''; }
 
 async function tickLive() {
+  if (document.hidden) return;
   try {
     const l = await call(api.perfLive);
     state.live = l;
@@ -715,6 +716,7 @@ function updateDashboard() {
     const fg = $('#ring-fg');
     const color = score >= 80 ? 'var(--good)' : score >= 55 ? 'var(--warn)' : 'var(--bad)';
     fg.style.stroke = color;
+    fg.style.color = color;
     fg.style.strokeDashoffset = String(326.7 * (1 - score / 100));
     $('#score-value').textContent = score;
     $('#score-title').textContent = score >= 80 ? 'Seu PC está saudável' : score >= 55 ? 'Precisa de atenção' : 'Problemas importantes';
@@ -1022,6 +1024,7 @@ document.getElementById('wu-card').addEventListener('click', (e) => {
 function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   localStorage.setItem('theme', t);
+  api.setTheme(t);
   document.querySelectorAll('[data-theme-set]').forEach((b) => b.classList.toggle('active', b.dataset.themeSet === t));
   drawChart($('#chart-cpu'), hist.cpu, '#4f7cff');
   drawChart($('#chart-mem'), hist.mem, '#6a5cff');

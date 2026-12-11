@@ -26,7 +26,7 @@ Baixe o instalador **`Clear-All-Setup-x.y.z.exe`** na página de [Releases](../.
 | **Instaladores** | Instala com um clique (winget/Microsoft Store) Chrome, Firefox, AnyDesk, TeamViewer, WhatsApp, Discord, Steam, Epic, ArtCraft Launcher, Visual C++, DirectX, 7-Zip, VLC, MSI Afterburner e outros, além do driver de vídeo certo para a placa detectada (Intel, NVIDIA ou AMD). |
 | **Otimizar** | Limpeza de temporários, cache de navegadores, relatórios de erro, cache do Windows Update e Lixeira; limpeza de DNS; plano de energia; otimização (TRIM/desfragmentação) da unidade. |
 
-Tema **claro** ou **escuro** no menu lateral.
+Tema **claro** ou **escuro** no menu lateral. Ao **minimizar**, o app vai para a **bandeja do Windows** (perto do relógio) e pausa as atualizações de tela para não pesar no PC.
 
 Algumas ações (instalar atualizações, remover ameaças, limpar arquivos do Windows, otimizar a unidade)
 precisam de administrador: use o botão **Reiniciar como administrador** no menu lateral.

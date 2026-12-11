@@ -104,6 +104,7 @@ api.onGameSample((d) => {
   if (!monitoring) return;
   samples.push(d);
   if (samples.length > 1200) samples.shift();
+  if (document.hidden) return;
   renderMonTiles(d);
   drawDual($('#chart-game'), samples.map((s) => Math.max(...arr(s.cores), 0)), samples.map((s) => s.gpu));
 });
@@ -399,11 +400,11 @@ async function initInstallers() {
   try {
     catalog = await call(api.instCatalog);
     renderCatalog();
-    renderDrivers();
+    renderGpuDrivers();
     const ids = await call(api.instInstalled);
     installedIds = new Set(ids.map((i) => i.toLowerCase()));
     renderCatalog();
-    renderDrivers();
+    renderGpuDrivers();
   } catch (e) {
     $('#inst-catalog').innerHTML = `<div class="card"><p class="muted">Erro: ${esc(e.message)}</p></div>`;
   }
@@ -427,7 +428,7 @@ function renderCatalog() {
   updateSelected();
 }
 
-async function renderDrivers() {
+async function renderGpuDrivers() {
   let v;
   try { v = vendorsOf(await getHw()); } catch { v = {}; }
   const d = catalog.gpuDrivers;
@@ -468,7 +469,7 @@ async function installOne(id) {
     toast(e.message, 'error', 9000);
   }
   renderCatalog();
-  renderDrivers();
+  renderGpuDrivers();
 }
 
 document.getElementById('view-installers').addEventListener('click', (e) => {

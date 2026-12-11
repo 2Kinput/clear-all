@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
 contextBridge.exposeInMainWorld('api', {
+  setTheme: (t) => ipcRenderer.send('ui:theme', t),
   isAdmin: call('sys:isAdmin'),
   relaunchAdmin: call('sys:relaunchAdmin'),
   open: call('sys:open'),

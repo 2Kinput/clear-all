@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
@@ -9,6 +9,34 @@ const INST = require('./lib/installers');
 const S = require('./lib/scripts');
 
 let win;
+let tray = null;
+let trayHintShown = false;
+const ICON = path.join(__dirname, 'build', 'icon.png');
+
+const OVERLAY = {
+  dark: { color: '#00000000', symbolColor: '#9fb3d9', height: 34 },
+  light: { color: '#00000000', symbolColor: '#3a4766', height: 34 },
+};
+
+function showWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function createTray() {
+  if (tray) return;
+  tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+  tray.setToolTip('Clear All');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Abrir Clear All', click: showWindow },
+    { type: 'separator' },
+    { label: 'Sair', click: () => { app.isQuitting = true; app.quit(); } },
+  ]));
+  tray.on('click', showWindow);
+  tray.on('double-click', showWindow);
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -16,24 +44,55 @@ function createWindow() {
     height: 820,
     minWidth: 1060,
     minHeight: 680,
-    backgroundColor: '#0b1020',
+    backgroundColor: '#060912',
     title: 'Clear All',
-    autoHideMenuBar: true,
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: ICON,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: OVERLAY.dark,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: true,
+      spellcheck: false,
     },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+
+  // Minimizar = esconder na bandeja do Windows.
+  win.on('minimize', () => {
+    createTray();
+    win.hide();
+    if (!trayHintShown) {
+      trayHintShown = true;
+      tray.displayBalloon({
+        iconType: 'info',
+        title: 'Clear All continua aberto',
+        content: 'O app foi para a bandeja (perto do relógio). Clique no ícone para abrir de novo.',
+      });
+    }
+  });
 }
 
-app.whenReady().then(createWindow);
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', showWindow);
+  app.whenReady().then(() => {
+    createWindow();
+    createTray();
+  });
+}
 app.on('window-all-closed', () => app.quit());
+
+ipcMain.on('ui:theme', (_e, theme) => {
+  try { if (win) win.setTitleBarOverlay(OVERLAY[theme === 'light' ? 'light' : 'dark']); } catch { /* sem overlay */ }
+});
 
 /* ---------------- utilidades ---------------- */
 
