@@ -440,14 +440,14 @@ async function renderGpuDrivers() {
     const drv = d[k];
     const action = drv.id
       ? (isInstalled(drv.id) ? '<span class="badge good">Instalado</span> ' : '') + `<button class="btn small primary" data-install="${esc(drv.id)}">${isInstalled(drv.id) ? 'Atualizar' : 'Instalar'}</button>`
-      : `<button class="btn small primary" data-open="${esc(drv.url)}">Baixar no site oficial</button>`;
+      : `<button class="btn small primary" data-wu-driver="1">Instalar pelo app (Windows Update)</button> <button class="btn small" data-open="${esc(drv.url)}">Site oficial</button>`;
     rows.push(`<div class="driver-row">${vendorLogo(k)}<div class="txt"><b>${esc(g.name)}</b><div class="muted small">Driver atual: ${esc(g.driver)} · Recomendado: ${esc(drv.name)} — ${esc(drv.desc)}</div></div>${action}</div>`);
   });
   if (v.cpuUnlocked) {
     const t = catalog.cpuTools[v.cpuVendor];
     if (t) rows.push(`<div class="driver-row">${vendorLogo(v.cpuVendor)}<div class="txt"><b>${esc(t.name)}</b><div class="muted small">${esc(t.desc)}</div></div><button class="btn small" data-open="${esc(t.url)}">Baixar no site oficial</button></div>`);
   }
-  $('#inst-drivers').innerHTML = `<div class="card-head"><h3>Driver de vídeo para sua placa</h3><button class="btn small" data-goto="drivers">Ver todos os drivers</button></div>
+  $('#inst-drivers').innerHTML = `<div class="card-head"><div><h3 style="margin:0">Driver de vídeo para sua placa</h3><p class="muted small">“Instalar pelo app” busca o driver certificado para o seu PC no Windows Update e instala aqui mesmo.</p></div><button class="btn small" data-wu-driver="1">Buscar drivers no Windows Update</button></div>
     ${rows.join('') || '<p class="muted">Nenhuma placa de vídeo identificada.</p>'}`;
 }
 
@@ -475,6 +475,13 @@ async function installOne(id) {
 document.getElementById('view-installers').addEventListener('click', (e) => {
   const o = e.target.closest('[data-open]');
   if (o) return call(api.open, o.dataset.open).catch((err) => toast(err.message, 'error'));
+  if (e.target.closest('[data-wu-driver]')) {
+    window.show('drivers');
+    const btn = $('#btn-drv-updates');
+    if (!btn.disabled) btn.click();
+    $('#drv-wu-card').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   const b = e.target.closest('[data-install]');
   if (b && !installing) {
     installing = true;

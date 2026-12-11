@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('api', {
 
   drvScan: call('drv:scan'),
   drvUpdates: call('drv:updates'),
+  drvInstall: call('drv:install'),
 
   susScan: call('sus:scan'),
   susKill: call('sus:kill'),
@@ -49,6 +50,12 @@ contextBridge.exposeInMainWorld('api', {
 
   perfLive: call('perf:live'),
   perfDetails: call('perf:details'),
+
+  wfList: call('wf:list'),
+  wfStatus: call('wf:status'),
+  wfApply: call('wf:apply'),
+  wfRestorePoint: call('wf:restorePoint'),
+  wfRestartExplorer: call('wf:restartExplorer'),
 
   optAnalyze: call('opt:analyze'),
   optClean: call('opt:clean'),

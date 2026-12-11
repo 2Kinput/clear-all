@@ -127,15 +127,19 @@
         </div>
       </header>
       <div id="drv-summary" class="grid-4"></div>
-      <div class="card">
+      <div class="card" id="drv-wu-card">
         <div class="card-head">
-          <h3>Atualizações de driver disponíveis</h3>
+          <div>
+            <h3 style="margin:0">Atualizações de driver disponíveis</h3>
+            <p class="muted small">Baixadas e instaladas aqui mesmo, direto dos servidores da Microsoft (Windows Update).</p>
+          </div>
           <div class="actions">
-            <button class="btn small" id="btn-drv-wu">Abrir Windows Update</button>
             <button class="btn small" id="btn-drv-devmgr">Gerenciador de Dispositivos</button>
+            <button class="btn small primary" id="btn-drv-install" disabled>Instalar selecionados</button>
           </div>
         </div>
         <div id="drv-updates"><p class="muted">Clique em “Buscar atualizações” para consultar o Windows Update (pode levar 1–2 minutos).</p></div>
+        <div id="drv-install-result"></div>
       </div>
       <div class="card">
         <h3>Dispositivos com problema</h3>
@@ -258,6 +262,23 @@
             <div class="row-between"><span></span><button class="btn small" id="btn-opt-storagesense">Abrir configurações</button></div>
           </div>
         </div>
+      </div>
+
+      <div class="card" id="wf-card">
+        <div class="card-head">
+          <div>
+            <h3 style="margin:0">Desativar funções do Windows</h3>
+            <p class="muted small">Desligue o que pesa ou coleta dados sem necessidade. Tudo pode ser revertido aqui mesmo.</p>
+          </div>
+          <div class="actions">
+            <button class="btn small" id="btn-wf-restore">Criar ponto de restauração</button>
+            <button class="btn small" id="btn-wf-explorer">Reiniciar Explorer</button>
+            <button class="btn small" id="btn-wf-rec">Marcar recomendados</button>
+            <button class="btn small danger" id="btn-wf-revert" disabled>Reativar selecionados</button>
+            <button class="btn small primary" id="btn-wf-apply" disabled>Desativar selecionados</button>
+          </div>
+        </div>
+        <div id="wf-list"><p class="muted">Carregando…</p></div>
       </div>
     </section>
     <!-- Jogos & Turbo -->

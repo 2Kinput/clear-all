@@ -81,6 +81,7 @@ function show(view) {
   if (view === 'performance' && !state.perf) loadPerfDetails();
   if (view === 'antivirus' && !state.av) loadAv();
   if (view === 'drivers' && !state.drv) loadDrivers();
+  if (view === 'optimize' && !wf.status) loadWf();
   if (view === 'hardware' && !state.hw) loadHardware();
   if (view === 'windows' && !state.win) loadWindows();
 }
@@ -309,27 +310,87 @@ function renderDriverUpdates() {
   } else if (!list.length) {
     $('#drv-updates').innerHTML = '<div class="result-box"><span class="badge good">Em dia</span><span>O Windows Update não encontrou atualizações de driver pendentes.</span></div>';
   } else {
-    $('#drv-updates').innerHTML = `<div class="table-wrap"><table><tr><th>Atualização</th><th>Fabricante</th><th>Data</th><th>Tamanho</th></tr>
-      ${list.map((u) => `<tr><td><b>${esc(u.title)}</b><div class="path">${esc(u.cls)}</div></td><td>${esc(u.manufacturer)}</td><td>${fmtDay(u.date)}</td><td>${fmtBytes(u.size)}</td></tr>`).join('')}
+    $('#drv-updates').innerHTML = `<div class="table-wrap"><table><tr><th></th><th>Atualização</th><th>Fabricante</th><th>Data</th><th>Tamanho</th></tr>
+      ${list.map((u) => {
+        const cur = installedDriverFor(u);
+        const older = cur && cur.date && u.date && u.date <= cur.date;
+        const problem = u.model && driverProblems().some((p) => String(p.name).toLowerCase().includes(String(u.model).toLowerCase()));
+        const pick = !older || problem;
+        return `<tr><td><input type="checkbox" class="drv-cb" value="${esc(u.id)}" data-title="${esc(u.title)}" ${pick ? 'checked' : ''} /></td>
+        <td><b>${esc(u.title)}</b><div class="path">${esc(u.cls)}${cur ? ' · instalado hoje: ' + esc(cur.version) + ' (' + fmtDay(cur.date) + ')' : ''}</div>
+          ${older ? '<span class="badge warn">Não é mais novo que o instalado</span>' : cur ? '<span class="badge good">Mais novo que o instalado</span>' : '<span class="badge info">Versão atual não identificada</span>'}</td>
+        <td>${esc(u.manufacturer)}</td><td>${fmtDay(u.date)}</td><td>${u.size ? fmtBytes(u.size) : '—'}</td></tr>`;
+      }).join('')}
       </table></div>
-      <p class="muted small" style="margin-top:10px">Para instalar, clique em “Abrir Windows Update” → Opções avançadas → Atualizações opcionais → Atualizações de driver.</p>`;
+      <p class="muted small" style="margin-top:10px">O Windows Update às vezes oferece drivers mais antigos que os instalados; esses vêm desmarcados (instale só se o dispositivo estiver com problema).</p>
+      ${state.admin ? '' : '<p class="muted small">🔒 Para instalar, reinicie o app como administrador (botão no menu lateral).</p>'}`;
   }
+  $('#btn-drv-install').disabled = !list.length;
   if (state.drv) renderDrivers();
 }
 
+function installedDriverFor(u) {
+  if (!state.drv || !u.model) return null;
+  const m = String(u.model).toLowerCase();
+  const hits = arr(state.drv.drivers).filter((d) => String(d.name).toLowerCase() === m || String(d.name).toLowerCase().includes(m));
+  return hits.sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+}
+
+async function searchDriverUpdates() {
+  if (!state.drv) await loadDrivers();
+  $('#drv-updates').innerHTML = '<p class="muted"><span class="spin"></span> Consultando o Windows Update, isso pode levar alguns minutos…</p>';
+  try {
+    state.wu = await call(api.drvUpdates);
+  } catch (e) {
+    state.wu = { updates: [], error: e.message };
+  }
+  renderDriverUpdates();
+  updateDashboard();
+}
+
+$('#btn-drv-install').onclick = (e) =>
+  busy(e.currentTarget, 'Baixando e instalando…', async () => {
+    const cbs = [...document.querySelectorAll('.drv-cb:checked')];
+    if (!cbs.length) return toast('Selecione pelo menos um driver.', 'error');
+    $('#btn-drv-updates').disabled = true;
+    $('#drv-install-result').innerHTML = '<div class="result-box"><span class="spin"></span><span>Baixando e instalando drivers. A tela pode piscar; não desligue o computador…</span></div>';
+    try {
+      const r = await call(api.drvInstall, cbs.map((c) => c.value), cbs.map((c) => '• ' + c.dataset.title).join('\n'));
+      if (r.canceled) { $('#drv-install-result').innerHTML = ''; return; }
+      let html = '';
+      if (r.error) html += `<div class="result-box"><span class="badge bad">Erro</span><span>${esc(r.error)}</span></div>`;
+      const items = arr(r.items);
+      if (items.length) {
+        html += `<div style="margin-top:12px">${items.map((i) => {
+          const st = WU_RESULT[i.code] || WU_RESULT[0];
+          return `<div class="row-between small" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>${esc(i.title)}</span><span class="badge ${st[1]}">${st[0]}${i.code >= 4 ? ' ' + esc(i.hresult) : ''}</span></div>`;
+        }).join('')}</div>`;
+        const ok = items.filter((i) => i.code === 2 || i.code === 3).length;
+        toast(`${ok} de ${items.length} drivers instalados.`, ok ? 'success' : 'error');
+      }
+      if (r.rebootRequired) html += restartBox('Reinicie o computador para concluir a instalação dos drivers.');
+      $('#drv-install-result').innerHTML = html;
+      if (!r.error) { await searchDriverUpdates(); await loadDrivers(); }
+    } catch (err) {
+      $('#drv-install-result').innerHTML = '';
+      throw err;
+    } finally {
+      $('#btn-drv-updates').disabled = false;
+    }
+  });
+
+document.getElementById('drv-wu-card').addEventListener('click', (e) => {
+  const b = e.target.closest('#btn-wu-restart');
+  if (!b) return;
+  busy(b, '…', async () => {
+    const r = await call(api.wuRestart);
+    if (!r.canceled) toast('O computador vai reiniciar em 60 segundos.', 'success', 10000);
+  });
+});
+
 $('#btn-drv-scan').onclick = (e) => busy(e.currentTarget, 'Analisando…', loadDrivers);
 $('#btn-drv-updates').onclick = (e) =>
-  busy(e.currentTarget, 'Consultando Windows Update…', async () => {
-    $('#drv-updates').innerHTML = '<p class="muted"><span class="spin"></span> Consultando o Windows Update, isso pode levar alguns minutos…</p>';
-    try {
-      state.wu = await call(api.drvUpdates);
-    } catch (e) {
-      state.wu = { updates: [], error: e.message };
-    }
-    renderDriverUpdates();
-    updateDashboard();
-  });
-$('#btn-drv-wu').onclick = () => call(api.open, 'ms-settings:windowsupdate-optionalupdates').catch(() => call(api.open, 'ms-settings:windowsupdate'));
+  busy(e.currentTarget, 'Consultando Windows Update…', searchDriverUpdates);
 $('#btn-drv-devmgr').onclick = () => call(api.deviceManager).catch((e) => toast(e.message, 'error'));
 $('#drv-search').oninput = renderDriverList;
 $('#drv-filter').onchange = renderDriverList;
@@ -1018,6 +1079,81 @@ document.getElementById('wu-card').addEventListener('click', (e) => {
     toast('O computador vai reiniciar em 60 segundos.', 'success', 10000);
   });
 });
+
+/* ================= DESATIVAR FUNÇÕES DO WINDOWS ================= */
+
+const wf = { list: null, status: null, admin: false };
+
+async function loadWf() {
+  try {
+    if (!wf.list) wf.list = await call(api.wfList);
+    const r = await call(api.wfStatus);
+    wf.status = r.status;
+    wf.admin = r.isAdmin;
+    renderWf();
+  } catch (e) {
+    $('#wf-list').innerHTML = `<p class="muted">Erro: ${esc(e.message)}</p>`;
+  }
+}
+
+function renderWf() {
+  const cats = [...new Set(wf.list.map((i) => i.cat))];
+  const done = wf.list.filter((i) => wf.status[i.id] === true).length;
+  $('#wf-list').innerHTML = `<p class="muted small" style="margin-bottom:10px">${done} de ${wf.list.length} já desativadas${wf.admin ? '' : ' · 🔒 itens marcados “admin” exigem reiniciar o app como administrador'}.</p>
+  <div class="wf-cats">${cats.map((c) => `<div class="wf-cat"><h4>${esc(c)}</h4>
+    ${wf.list.filter((i) => i.cat === c).map((i) => {
+      const st = wf.status[i.id];
+      const na = st === null || st === undefined;
+      const locked = i.admin && !wf.admin;
+      return `<div class="wf-item"><label><input type="checkbox" class="wf-cb" value="${i.id}" data-on="${st ? 1 : 0}" ${na || locked ? 'disabled' : ''}/>
+        <span><b>${esc(i.name)}</b><small>${esc(i.desc)}</small></span></label>
+        <div class="wf-tags">${na ? '<span class="badge info">Não existe</span>' : st ? '<span class="badge good">Desativado</span>' : '<span class="badge info">Ativo</span>'}
+          ${i.admin ? '<span class="badge info">admin</span>' : ''}${i.warn ? '<span class="badge warn">cuidado</span>' : ''}${i.rec ? '<span class="badge good">recomendado</span>' : ''}</div></div>`;
+    }).join('')}</div>`).join('')}</div>`;
+  updateWfButtons();
+}
+
+function updateWfButtons() {
+  const sel = [...document.querySelectorAll('.wf-cb:checked')];
+  const toOff = sel.filter((c) => c.dataset.on === '0').length;
+  const toOn = sel.filter((c) => c.dataset.on === '1').length;
+  $('#btn-wf-apply').disabled = !toOff;
+  $('#btn-wf-apply').textContent = toOff ? `Desativar selecionados (${toOff})` : 'Desativar selecionados';
+  $('#btn-wf-revert').disabled = !toOn;
+  $('#btn-wf-revert').textContent = toOn ? `Reativar selecionados (${toOn})` : 'Reativar selecionados';
+}
+
+async function applyWf(on) {
+  const ids = [...document.querySelectorAll('.wf-cb:checked')].filter((c) => c.dataset.on === (on ? '0' : '1')).map((c) => c.value);
+  const r = await call(api.wfApply, ids, on);
+  if (r.canceled) return;
+  wf.status = r.status;
+  renderWf();
+  const items = arr(r.items);
+  const fails = items.filter((i) => !i.ok);
+  if (fails.length) toast(`${fails.length} item(ns) falharam: ${fails.map((f) => (wf.list.find((x) => x.id === f.id) || {}).name + ' (' + f.error + ')').join('; ')}`, 'error', 12000);
+  const okCount = items.length - fails.length;
+  if (okCount) toast(`${okCount} ${on ? 'função(ões) desativada(s)' : 'função(ões) reativada(s)'}.`, 'success');
+  if (ids.some((id) => (wf.list.find((x) => x.id === id) || {}).explorer)) toast('Clique em “Reiniciar Explorer” (ou reinicie o PC) para ver todas as mudanças.', 'info', 9000);
+}
+
+$('#wf-list').addEventListener('change', updateWfButtons);
+$('#btn-wf-apply').onclick = (e) => busy(e.currentTarget, 'Aplicando…', () => applyWf(true));
+$('#btn-wf-revert').onclick = (e) => busy(e.currentTarget, 'Revertendo…', () => applyWf(false));
+$('#btn-wf-rec').onclick = () => {
+  document.querySelectorAll('.wf-cb').forEach((c) => {
+    const item = wf.list.find((x) => x.id === c.value);
+    c.checked = !c.disabled && item.rec && c.dataset.on === '0';
+  });
+  updateWfButtons();
+};
+$('#btn-wf-explorer').onclick = (e) => busy(e.currentTarget, 'Reiniciando…', async () => { await call(api.wfRestartExplorer); toast('Explorer reiniciado.', 'success'); });
+$('#btn-wf-restore').onclick = (e) =>
+  busy(e.currentTarget, 'Criando…', async () => {
+    const r = await call(api.wfRestorePoint);
+    if (r.error) throw new Error(/1440|frequency|frequ/i.test(r.error) ? 'O Windows só permite um ponto de restauração a cada 24 horas — já existe um recente.' : r.error);
+    toast('Ponto de restauração criado.', 'success');
+  });
 
 /* ================= TEMA E CRÉDITO ================= */
 

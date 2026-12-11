@@ -7,6 +7,7 @@ const { runPS, runPSStream, psq } = require('./lib/ps');
 const G = require('./lib/games');
 const INST = require('./lib/installers');
 const S = require('./lib/scripts');
+const W = require('./lib/winopt');
 
 let win;
 let tray = null;
@@ -323,6 +324,19 @@ handle('av:remove', async () => {
 handle('drv:scan', () => runPS(S.DRIVERS, { timeout: 120000 }));
 handle('drv:updates', () => runPS(S.DRIVER_UPDATES, { timeout: 600000 }));
 
+handle('drv:install', async (ids, summary) => {
+  ids = Array.isArray(ids) ? ids.map(String) : [];
+  if (!(await isAdmin())) throw new Error('Para instalar drivers, clique em “Reiniciar como administrador” (menu lateral) e tente de novo.');
+  const ok = await confirm(
+    `Baixar e instalar ${ids.length} driver(s) agora?`,
+    (summary || '') + '\n\nOs drivers vêm dos servidores oficiais da Microsoft (Windows Update), já testados para o seu PC. ' +
+      'A tela pode piscar durante a instalação de driver de vídeo e talvez seja preciso reiniciar.',
+    'Instalar'
+  );
+  if (!ok) return { canceled: true };
+  return runPS(S.wuInstall(ids, 'Driver'), { timeout: 0 });
+});
+
 /* ---------------- atividades suspeitas ---------------- */
 
 handle('sus:scan', () => runPS(S.suspicious(process.pid), { timeout: 600000 }));
@@ -366,6 +380,28 @@ handle('perf:live', () => ({
 }));
 
 handle('perf:details', () => runPS(S.PERF_DETAILS, { timeout: 90000 }));
+
+/* ---------------- desativar funções do Windows ---------------- */
+
+handle('wf:list', () => W.PUBLIC);
+handle('wf:status', () => runPS(W.STATUS, { timeout: 90000 }));
+handle('wf:apply', async (ids, on) => {
+  ids = Array.isArray(ids) ? ids.filter((i) => W.BY_ID[i]) : [];
+  if (!ids.length) throw new Error('Nada selecionado.');
+  const names = ids.map((i) => '• ' + W.BY_ID[i].name).join('\n');
+  const ok = await confirm(
+    on ? `Desativar ${ids.length} função(ões) do Windows?` : `Reativar ${ids.length} função(ões) do Windows?`,
+    names + '\n\nTudo pode ser revertido depois por este mesmo app. Recomendamos criar um ponto de restauração antes.',
+    on ? 'Desativar' : 'Reativar'
+  );
+  if (!ok) return { canceled: true };
+  return runPS(W.apply(ids, !!on), { timeout: 300000 });
+});
+handle('wf:restorePoint', async () => {
+  if (!(await isAdmin())) throw new Error('Criar ponto de restauração requer administrador.');
+  return runPS(W.RESTORE_POINT, { timeout: 600000 });
+});
+handle('wf:restartExplorer', () => runPS(W.RESTART_EXPLORER, { timeout: 30000 }));
 
 /* ---------------- otimização ---------------- */
 
