@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+  <title>Clear All</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5" class="check"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Clear All</div>
+        <div class="brand-sub">Segurança e desempenho</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button data-view="dashboard" class="active"><span class="ico">◎</span>Painel</button>
+      <button data-view="antivirus"><span class="ico">⛨</span>Antivírus<span class="dot" id="dot-antivirus"></span></button>
+      <button data-view="drivers"><span class="ico">⚙</span>Drivers<span class="dot" id="dot-drivers"></span></button>
+      <button data-view="suspicious"><span class="ico">⚠</span>Atividades suspeitas<span class="dot" id="dot-suspicious"></span></button>
+      <button data-view="performance"><span class="ico">📈</span>Desempenho</button>
+      <button data-view="hardware"><span class="ico">🖥</span>Configurações do PC</button>
+      <button data-view="windows"><span class="ico">⊞</span>Windows</button>
+      <button data-view="optimize"><span class="ico">✦</span>Otimizar<span class="dot" id="dot-optimize"></span></button>
+    </nav>
+
+    <div class="theme-box">
+      <span class="muted small">Tema</span>
+      <div class="theme-switch" role="group" aria-label="Tema">
+        <button data-theme-set="dark">🌙 Escuro</button>
+        <button data-theme-set="light">☀️ Claro</button>
+      </div>
+    </div>
+
+    <div class="admin-box">
+      <div id="admin-status" class="admin-status">Verificando permissões…</div>
+      <button id="btn-admin" class="btn small ghost hidden">Reiniciar como administrador</button>
+    </div>
+
+    <a href="#" class="credit" id="credit">Created by <b>@brunno_s0uza</b></a>
+  </aside>
+
+  <main>
+    <!-- Painel -->
+    <section id="view-dashboard" class="view active">
+      <header class="view-head">
+        <div>
+          <h1>Painel</h1>
+          <p class="muted">Uma visão geral da saúde do seu computador.</p>
+        </div>
+        <button id="btn-full-check" class="btn primary">Verificação completa</button>
+      </header>
+      <div class="dash-top">
+        <div class="card score-card">
+          <div class="ring" id="score-ring">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" class="ring-bg" />
+              <circle cx="60" cy="60" r="52" class="ring-fg" id="ring-fg" />
+            </svg>
+            <div class="ring-text"><span id="score-value">--</span><small>de 100</small></div>
+          </div>
+          <div>
+            <h2 id="score-title">Ainda não verificado</h2>
+            <p class="muted" id="score-desc">Clique em “Verificação completa” para analisar antivírus, drivers, atividades suspeitas, desempenho e arquivos desnecessários.</p>
+          </div>
+        </div>
+        <div class="dash-grid" id="dash-grid"></div>
+      </div>
+      <div class="card">
+        <h3>Problemas encontrados</h3>
+        <div id="issues" class="issues"><p class="muted">Nenhuma verificação executada ainda.</p></div>
+      </div>
+    </section>
+
+    <!-- Antivírus -->
+    <section id="view-antivirus" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Antivírus</h1>
+          <p class="muted">Usa o Microsoft Defender, o antivírus do próprio Windows.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-av-refresh">Atualizar status</button>
+          <button class="btn" id="btn-av-update">Atualizar definições</button>
+        </div>
+      </header>
+      <div id="av-status" class="grid-4"></div>
+      <div class="card">
+        <h3>Verificar agora</h3>
+        <div class="scan-options">
+          <button class="scan-opt" id="btn-av-quick"><b>Verificação rápida</b><span>Áreas onde vírus costumam se esconder. Alguns minutos.</span></button>
+          <button class="scan-opt" id="btn-av-full"><b>Verificação completa</b><span>Todos os arquivos do disco. Pode levar mais de uma hora.</span></button>
+          <button class="scan-opt" id="btn-av-folder"><b>Verificar pasta…</b><span>Escolha uma pasta específica (ex.: Downloads).</span></button>
+        </div>
+        <div id="av-scan-result"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Histórico de ameaças</h3>
+          <div class="actions">
+            <button class="btn small" id="btn-av-security">Abrir Segurança do Windows</button>
+            <button class="btn small danger hidden" id="btn-av-remove">Remover ameaças ativas</button>
+          </div>
+        </div>
+        <div id="av-threats"></div>
+      </div>
+    </section>
+
+    <!-- Drivers -->
+    <section id="view-drivers" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Drivers</h1>
+          <p class="muted">Dispositivos com problema, drivers antigos e atualizações disponíveis.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-drv-scan">Analisar drivers</button>
+          <button class="btn primary" id="btn-drv-updates">Buscar atualizações</button>
+        </div>
+      </header>
+      <div id="drv-summary" class="grid-4"></div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Atualizações de driver disponíveis</h3>
+          <div class="actions">
+            <button class="btn small" id="btn-drv-wu">Abrir Windows Update</button>
+            <button class="btn small" id="btn-drv-devmgr">Gerenciador de Dispositivos</button>
+          </div>
+        </div>
+        <div id="drv-updates"><p class="muted">Clique em “Buscar atualizações” para consultar o Windows Update (pode levar 1–2 minutos).</p></div>
+      </div>
+      <div class="card">
+        <h3>Dispositivos com problema</h3>
+        <div id="drv-problems"><p class="muted">Clique em “Analisar drivers”.</p></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Drivers instalados</h3>
+          <div class="actions">
+            <input id="drv-search" class="input" placeholder="Buscar dispositivo…" />
+            <select id="drv-filter" class="input">
+              <option value="all">Todos</option>
+              <option value="old">Antigos (+3 anos)</option>
+              <option value="unsigned">Não assinados</option>
+              <option value="nonms">Somente de fabricantes</option>
+            </select>
+          </div>
+        </div>
+        <div id="drv-list"></div>
+      </div>
+    </section>
+
+    <!-- Atividades suspeitas -->
+    <section id="view-suspicious" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Atividades suspeitas</h1>
+          <p class="muted">Procura processos, tarefas agendadas e programas de inicialização com comportamento típico de malware.</p>
+        </div>
+        <button class="btn primary" id="btn-sus-scan">Analisar agora</button>
+      </header>
+      <div class="note">
+        A análise usa regras (sem assinatura digital, rodando de pastas temporárias, comandos ocultos, nomes falsos do Windows…).
+        Um item listado <b>não é necessariamente vírus</b>: confira o caminho e o motivo, e use “Verificar com Defender” em caso de dúvida.
+      </div>
+      <div id="sus-summary" class="grid-4"></div>
+      <div class="card"><h3>Processos em execução</h3><div id="sus-procs"><p class="muted">Clique em “Analisar agora”.</p></div></div>
+      <div class="card"><h3>Tarefas agendadas</h3><div id="sus-tasks"><p class="muted">—</p></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Programas na inicialização</h3>
+          <button class="btn small" id="btn-sus-startup">Gerenciar inicialização</button>
+        </div>
+        <div id="sus-startup"><p class="muted">—</p></div>
+      </div>
+    </section>
+
+    <!-- Desempenho -->
+    <section id="view-performance" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Desempenho</h1>
+          <p class="muted">Uso em tempo real e o que está consumindo recursos.</p>
+        </div>
+        <button class="btn" id="btn-perf-refresh">Atualizar processos</button>
+      </header>
+      <div class="grid-3">
+        <div class="card metric">
+          <div class="metric-head"><span>Processador</span><b id="live-cpu">--%</b></div>
+          <div class="bar"><div id="bar-cpu"></div></div>
+          <canvas id="chart-cpu" height="90"></canvas>
+        </div>
+        <div class="card metric">
+          <div class="metric-head"><span>Memória RAM</span><b id="live-mem">--%</b></div>
+          <div class="bar"><div id="bar-mem"></div></div>
+          <div class="muted small" id="live-mem-detail">—</div>
+          <canvas id="chart-mem" height="72"></canvas>
+        </div>
+        <div class="card" id="sys-info"><h3>Sistema</h3><p class="muted">Carregando…</p></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>Discos</h3><div id="perf-disks"><p class="muted">Carregando…</p></div></div>
+        <div class="card"><h3>Dicas</h3><div id="perf-tips"><p class="muted">Carregando…</p></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>Maior uso de CPU</h3><div id="perf-cpu"></div></div>
+        <div class="card"><h3>Maior uso de memória</h3><div id="perf-mem"></div></div>
+      </div>
+    </section>
+
+    <!-- Otimizar -->
+    <section id="view-optimize" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Otimizar</h1>
+          <p class="muted">Libere espaço em disco e ajuste o Windows para ficar mais rápido.</p>
+        </div>
+        <button class="btn" id="btn-opt-analyze">Analisar</button>
+      </header>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Limpeza de arquivos</h3>
+          <div id="opt-items"><p class="muted">Clique em “Analisar” para calcular o espaço que pode ser liberado.</p></div>
+          <label class="check"><input type="checkbox" id="opt-dns" checked /> Limpar cache de DNS (resolve alguns problemas de internet)</label>
+          <div class="opt-footer">
+            <div><span class="muted">Total selecionado:</span> <b id="opt-total">0 B</b></div>
+            <button class="btn primary" id="btn-opt-clean" disabled>Otimizar agora</button>
+          </div>
+          <div id="opt-result"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>Plano de energia</h3>
+            <p class="muted small">“Alto desempenho” deixa o PC mais rápido, mas gasta mais bateria em notebooks.</p>
+            <div id="opt-power"><p class="muted">—</p></div>
+          </div>
+          <div class="card">
+            <h3>Programas na inicialização</h3>
+            <p class="muted small">Muitos programas abrindo junto com o Windows deixam a inicialização lenta.</p>
+            <div class="row-between"><span id="opt-startup">—</span><button class="btn small" id="btn-opt-startup">Gerenciar</button></div>
+          </div>
+          <div class="card">
+            <h3>Otimizar unidade do sistema</h3>
+            <p class="muted small">Executa TRIM (SSD) ou desfragmentação (HD). Requer administrador.</p>
+            <div class="row-between"><span class="muted small" id="opt-drive-status"></span><button class="btn small" id="btn-opt-drive">Otimizar unidade</button></div>
+          </div>
+          <div class="card">
+            <h3>Sensor de Armazenamento</h3>
+            <p class="muted small">Recurso do Windows que limpa arquivos temporários automaticamente.</p>
+            <div class="row-between"><span></span><button class="btn small" id="btn-opt-storagesense">Abrir configurações</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- Configurações do PC -->
+    <section id="view-hardware" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Configurações do PC</h1>
+          <p class="muted">Peças e especificações do seu computador.</p>
+        </div>
+        <button class="btn" id="btn-hw-refresh">Atualizar</button>
+      </header>
+      <div id="hw-content"><p class="muted">Carregando…</p></div>
+    </section>
+
+    <!-- Windows -->
+    <section id="view-windows" class="view">
+      <header class="view-head">
+        <div>
+          <h1>Windows</h1>
+          <p class="muted">Versão, ativação, segurança e atualizações do sistema.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-win-about">Sobre o Windows</button>
+          <button class="btn" id="btn-win-refresh">Atualizar</button>
+        </div>
+      </header>
+      <div class="card" id="wu-card">
+        <div class="card-head">
+          <div>
+            <h3 style="margin:0">Atualizações de segurança do Windows</h3>
+            <p class="muted small">Busca nos servidores da Microsoft as correções disponíveis para este Windows e instala pelo próprio app.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="btn-wu-search">Buscar atualizações</button>
+            <button class="btn primary" id="btn-wu-install" disabled>Instalar selecionadas</button>
+          </div>
+        </div>
+        <div id="wu-list"><p class="muted">Clique em “Buscar atualizações”. A consulta pode levar alguns minutos.</p></div>
+        <div id="wu-result"></div>
+      </div>
+      <div id="win-content"><p class="muted">Carregando…</p></div>
+    </section>
+  </main>
+
+  <div id="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

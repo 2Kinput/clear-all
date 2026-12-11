@@ -1,0 +1,53 @@
+{
+  "name": "clear-all",
+  "productName": "Clear All",
+  "version": "1.0.0",
+  "description": "Verificação de vírus, drivers, atividades suspeitas, desempenho e otimização do PC (Windows).",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "author": "brunno_s0uza (https://www.instagram.com/brunno_s0uza/)",
+  "license": "MIT",
+  "build": {
+    "appId": "com.brunnos0uza.clearall",
+    "productName": "Clear All",
+    "copyright": "Created by @brunno_s0uza",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Clear All",
+      "artifactName": "Clear-All-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

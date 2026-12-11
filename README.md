@@ -1,0 +1,47 @@
+# Clear All
+
+Aplicativo para Windows (Electron) que verifica a segurança e a saúde do computador e ajuda a deixá-lo mais rápido.
+
+**Created by [@brunno_s0uza](https://www.instagram.com/brunno_s0uza/)**
+
+## Download
+
+Baixe o instalador **`Clear-All-Setup-x.y.z.exe`** na página de [Releases](../../releases/latest).
+
+> O instalador não tem assinatura digital paga, por isso o Windows SmartScreen pode mostrar
+> “O Windows protegeu o computador”. Clique em **Mais informações → Executar assim mesmo**.
+
+## Funções
+
+| Aba | O que faz |
+| --- | --- |
+| **Painel** | Verificação completa com nota de 0 a 100 e lista de problemas com atalho para resolver. |
+| **Antivírus** | Status do Microsoft Defender, verificação rápida/completa/de pasta, atualização das definições, histórico e remoção de ameaças. |
+| **Drivers** | Dispositivos com erro, drivers antigos ou sem assinatura e busca de atualizações de driver no Windows Update. |
+| **Atividades suspeitas** | Analisa processos, tarefas agendadas e programas de inicialização (arquivos sem assinatura, pastas temporárias, comandos ocultos, nomes falsos do Windows). Permite verificar o arquivo com o Defender, encerrar o processo ou desativar a tarefa. |
+| **Desempenho** | CPU e RAM em tempo real, discos e saúde do SSD/HD, processos que mais consomem e dicas. |
+| **Configurações do PC** | Processador, memória (slots e módulos), placa de vídeo, discos, placa-mãe/BIOS, telas, rede, áudio e bateria. |
+| **Windows** | Edição, versão, build, ativação, Secure Boot, TPM, atualizações instaladas e **busca/instalação de atualizações de segurança** direto dos servidores da Microsoft (Windows Update). |
+| **Otimizar** | Limpeza de temporários, cache de navegadores, relatórios de erro, cache do Windows Update e Lixeira; limpeza de DNS; plano de energia; otimização (TRIM/desfragmentação) da unidade. |
+
+Tema **claro** ou **escuro** no menu lateral.
+
+Algumas ações (instalar atualizações, remover ameaças, limpar arquivos do Windows, otimizar a unidade)
+precisam de administrador: use o botão **Reiniciar como administrador** no menu lateral.
+
+## Rodar a partir do código
+
+Requer [Node.js](https://nodejs.org/) 18 ou superior.
+
+```powershell
+npm install
+npm start
+```
+
+## Gerar o instalador
+
+```powershell
+npm run dist
+```
+
+O instalador é criado na pasta `dist/`.
